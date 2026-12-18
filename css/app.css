@@ -200,7 +200,19 @@ a.trip-card:active { background: var(--pressed); }
   color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent);
 }
 .badge .ic { width: 1.15rem; height: 1.15rem; }
+.badge-logo { background: #fff; overflow: hidden; box-shadow: inset 0 0 0 0.5px var(--sep); }
+.badge-logo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.badge-lg { width: 52px; height: 52px; border-radius: 14px; }
+.badge-lg .ic { width: 1.6rem; height: 1.6rem; }
+.top .badge-logo { box-shadow: none; }
+.logo-row { display: flex; align-items: center; gap: 14px; background: var(--surface); border-radius: var(--radius); padding: 12px 16px; }
+.logo-actions { display: grid; justify-items: start; gap: 2px; }
+.btn-sm { min-height: 44px; padding: 0 14px; background: var(--surface-2); font-size: 0.92rem; }
+.btn-sm .ic { width: 1.1rem; height: 1.1rem; }
+.btn-sm:has(input:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
+
 @media (prefers-color-scheme: dark) {
+  .badge-logo { background: #fff; }
   .badge { color: color-mix(in srgb, var(--c) 55%, white); background: color-mix(in srgb, var(--c) 26%, transparent); }
 }
 

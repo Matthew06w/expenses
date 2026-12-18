@@ -1,6 +1,6 @@
 // Small UI toolkit: event delegation, icons, sheets, toasts, shared form snippets.
 import { save, state, CURRENCIES, parseDate, today } from './store.js';
-import { ICONS } from './icons.js';
+import { ICONS, KIND_ICON } from './icons.js';
 import { SYM } from './fx.js';
 
 const ACT = {};
@@ -118,3 +118,11 @@ export function shortDate(date, withYear = false) {
   return parseDate(date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(withYear ? { year: 'numeric' } : {}) });
 }
 export const displayCur = () => state.settings.display;
+
+// Account icon: the user's own logo photo when set, otherwise a coloured type icon.
+const LOGO_RE = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
+export const validLogo = (s) => typeof s === 'string' && s.length < 200000 && LOGO_RE.test(s);
+export function accBadge(a, size = '') {
+  if (validLogo(a?.logo)) return `<span class="badge badge-logo ${size}"><img src="${esc(a.logo)}" alt=""></span>`;
+  return `<span class="badge ${size}" style="--c:${esc(a?.color ?? '#5F6B7A')}">${icon(KIND_ICON[a?.kind] || 'wallet')}</span>`;
+}

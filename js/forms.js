@@ -2,7 +2,7 @@
 import { state, acc, cat, trip, uid, balance, setBalance, accountHasTx, today, round2, KINDS, PALETTE } from './store.js';
 import { SYM } from './fx.js';
 import { CATEGORY_ICONS } from './icons.js';
-import { esc, icon, on, openSheet, changed, toast, sheetHead, curOptions, accOptions, parseAmount } from './ui.js';
+import { esc, icon, on, openSheet, changed, toast, sheetHead, curOptions, accOptions, parseAmount, accBadge, validLogo } from './ui.js';
 
 let ctx = null; // the open form's sheet + subject
 
@@ -28,7 +28,7 @@ function setError(form, name, msg) {
 export function openAccount(id) {
   const a = id ? acc(id) : null;
   const locked = a && accountHasTx(a.id);
-  ctx = { id };
+  ctx = { id, logo: validLogo(a?.logo) ? a.logo : null };
   ctx.sheet = openSheet(() => `
     ${sheetHead(a ? 'Edit account' : 'New account', 'accForm')}
     <form id="accForm" class="form-body" data-submit="accSave" novalidate data-scroll>
@@ -41,6 +41,14 @@ export function openAccount(id) {
       <p class="field-error" data-err="name" role="alert"></p>
       ${locked ? '<p class="hint">The currency can’t change because this account already has entries.</p>' : ''}
       ${a ? '<p class="hint">Changing the balance records a correction, so your past entries stay as they are.</p>' : ''}
+      <div class="logo-row">
+        <span data-logo-preview>${accBadge({ ...a, logo: ctx.logo }, 'badge-lg')}</span>
+        <div class="logo-actions">
+          <label class="btn btn-sm">${icon('upload')}Choose logo photo<input type="file" accept="image/*" class="sr-only" data-change="accLogo"></label>
+          <button type="button" class="btn-text small danger" data-act="accLogoRemove" ${ctx.logo ? '' : 'hidden'}>Remove logo</button>
+        </div>
+      </div>
+      <p class="hint">Tip: screenshot your bank’s app icon or logo, then choose it here. It’s fitted into a small square.</p>
       ${swatches(a?.color ?? PALETTE[6])}
       ${a ? `<div class="group"><button type="button" class="row-btn ${locked ? '' : 'danger'}" data-act="${locked ? 'accArchive' : 'accDelete'}">
         ${locked ? (a.archived ? 'Show this account again' : 'Hide this account') : 'Delete account'}</button></div>
@@ -58,14 +66,70 @@ on('accSave', (form) => {
     if (!accountHasTx(a.id)) a.currency = fd.get('currency') || a.currency;
     a.kind = fd.get('kind');
     a.color = fd.get('color') || a.color;
+    if (ctx.logo) a.logo = ctx.logo;
+    else delete a.logo;
     if (Number.isFinite(bal)) setBalance(a.id, bal);
   } else {
-    state.accounts.push({ id: uid(), name, currency: fd.get('currency'), kind: fd.get('kind'), color: fd.get('color') || PALETTE[6], start: Number.isFinite(bal) ? round2(bal) : 0 });
+    const n = { id: uid(), name, currency: fd.get('currency'), kind: fd.get('kind'), color: fd.get('color') || PALETTE[6], start: Number.isFinite(bal) ? round2(bal) : 0 };
+    if (ctx.logo) n.logo = ctx.logo;
+    state.accounts.push(n);
   }
   ctx.sheet.close();
   changed();
   toast(a ? 'Account saved' : 'Account added');
 });
+// Shrink a chosen photo to a 128px square. The whole image is kept, padded with its own corner colour.
+async function toLogo(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((res, rej) => {
+      const i = new Image();
+      i.onload = () => res(i);
+      i.onerror = () => rej(new Error('unreadable'));
+      i.src = url;
+    });
+    const S = 128;
+    const c = document.createElement('canvas');
+    c.width = S;
+    c.height = S;
+    const g = c.getContext('2d');
+    g.drawImage(img, 0, 0, 1, 1, 0, 0, 1, 1);
+    const [r, gg, b] = g.getImageData(0, 0, 1, 1).data;
+    g.fillStyle = `rgb(${r},${gg},${b})`;
+    g.fillRect(0, 0, S, S);
+    const k = Math.min(S / img.naturalWidth, S / img.naturalHeight);
+    const w = img.naturalWidth * k;
+    const h = img.naturalHeight * k;
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(img, (S - w) / 2, (S - h) / 2, w, h);
+    return c.toDataURL('image/jpeg', 0.88);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+function showLogo(form) {
+  const color = form.querySelector('[name="color"]:checked')?.value;
+  const kind = form.querySelector('[name="kind"]')?.value;
+  form.querySelector('[data-logo-preview]').innerHTML = accBadge({ logo: ctx.logo, color, kind }, 'badge-lg');
+  form.querySelector('[data-act="accLogoRemove"]').hidden = !ctx.logo;
+}
+on('accLogo', async (el) => {
+  const file = el.files?.[0];
+  const form = el.closest('form');
+  el.value = '';
+  if (!file || !ctx) return;
+  try {
+    ctx.logo = await toLogo(file);
+    showLogo(form);
+  } catch {
+    toast('That photo couldn’t be read. Try a screenshot instead.');
+  }
+});
+on('accLogoRemove', (el) => {
+  ctx.logo = null;
+  showLogo(el.closest('form'));
+});
+
 on('accArchive', () => {
   const a = acc(ctx.id);
   a.archived = !a.archived;

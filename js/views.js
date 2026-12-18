@@ -1,8 +1,7 @@
 // Screens. Each returns HTML for #view.
 import { state, acc, cat, trip, tripFor, balance, effectOn, monthOf, today, shiftMonth, daysInMonth, sortTx, pad, KINDS, isValidBackup, replaceState, resetAll } from './store.js';
 import { money, convert, SYM, refreshRates } from './fx.js';
-import { esc, icon, on, changed, rerender, toast, monthLabel, dayLabel, shortDate } from './ui.js';
-import { KIND_ICON } from './icons.js';
+import { esc, icon, on, changed, rerender, toast, monthLabel, dayLabel, shortDate, accBadge } from './ui.js';
 import { monthStats, tripStats, txValue, budgetAmount, totalBudget, daysElapsed } from './stats.js';
 import { openTx } from './add.js';
 import { openAccount, openBalances, openBudgets, openTrip, openCategory } from './forms.js';
@@ -100,7 +99,7 @@ function accountRow(a) {
   const b = balance(a.id);
   const conv = a.currency !== D() ? `<span class="row-sub num">≈ ${money(convert(b, a.currency, D()), D())}</span>` : '';
   return `<a class="row" href="#/account/${a.id}">
-    <span class="badge" style="--c:${a.color}">${icon(KIND_ICON[a.kind] || 'wallet')}</span>
+    ${accBadge(a)}
     <span class="row-main"><span class="row-title">${esc(a.name)}</span><span class="row-sub">${KINDS[a.kind] || ''} · ${a.currency}</span></span>
     <span class="row-end"><span class="row-amt num ${b < 0 ? 'neg' : ''}">${money(b, a.currency)}</span>${conv}</span>
   </a>`;
@@ -342,7 +341,7 @@ export function account(r) {
   const m = monthOf(today());
   const flow = list.filter((t) => monthOf(t.date) === m).reduce((s, t) => s + effectOn(t, a.id), 0);
   return `
-  ${topbar({ title: a.name, back: { href: '#/home', label: 'Home' }, sub: `
+  ${topbar({ title: a.name, back: { href: '#/home', label: 'Home' }, right: accBadge(a, 'badge-lg'), sub: `
     <p class="hero-amount num">${money(b, a.currency)}</p>
     <p class="hero-sub num">${a.currency !== D() ? `≈ ${money(convert(b, a.currency, D()), D())} · ` : ''}${money(flow, a.currency, { plus: true })} this month</p>` })}
   <div class="content">
@@ -396,7 +395,7 @@ export function settings() {
       <h2 class="group-title">Accounts</h2>
       <div class="list">
         ${state.accounts.map((a) => `<button type="button" class="row" data-act="editAccount" data-id="${a.id}">
-          <span class="badge" style="--c:${a.color}">${icon(KIND_ICON[a.kind] || 'wallet')}</span>
+          ${accBadge(a)}
           <span class="row-main"><span class="row-title">${esc(a.name)}${a.archived ? ' <span class="tag">Hidden</span>' : ''}</span><span class="row-sub">${KINDS[a.kind]} · ${a.currency}</span></span>
           <span class="row-end"><span class="row-amt num">${money(balance(a.id), a.currency)}</span></span>
         </button>`).join('')}
